@@ -27,22 +27,28 @@ def create_access_token(user_id: int, session_id: str) -> str:
     )
 
 
-# Refresh token
-def create_refresh_token(
-    user_id: int, session_start: datetime | None = None
-) -> tuple[str, str, datetime]:
-    now = datetime.now(timezone.utc)
-    session_start = session_start or now
-    expiry = min(
-        now + timedelta(days=REFRESH_DAYS),
+# New session ID
+def new_id() -> str:
+    return uuid.uuid4().hex
+
+
+# Refresh expiry, never past the max session length
+def refresh_expiry(session_start: datetime) -> datetime:
+    return min(
+        datetime.now(timezone.utc) + timedelta(days=REFRESH_DAYS),
         session_start + timedelta(days=SESSION_MAX_DAYS),
     )
-    # New session ID
-    jwt_id = uuid.uuid4().hex
-    token = jwt.encode(
+
+
+# Refresh token, family is the same for all tokens of one login
+def create_refresh_token(
+    user_id: int, jwt_id: str, family_id: str, session_start: datetime, expiry: datetime
+) -> str:
+    return jwt.encode(
         {
             "sub": str(user_id),
             "jti": jwt_id,
+            "family": family_id,
             "type": "refresh",
             "start": int(session_start.timestamp()),
             "exp": expiry,
@@ -50,7 +56,6 @@ def create_refresh_token(
         REFRESH_SECRET,
         algorithm=ALGORITHM,
     )
-    return token, jwt_id, expiry
 
 
 # Verify token and type

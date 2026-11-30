@@ -4,6 +4,7 @@ A todo app that shows login with an access token and a refresh token, built with
 
 - Access token (short-lived) is sent with every request, and the refresh token (httpOnly cookie) quietly renews it.
 - Sign up, logout that ends the session, a maximum session length and rate limiting on login and register.
+- Reuse protection: using an old refresh token after the grace period ends that whole login.
 - Protected routes, with separate `/client` and `/admin` API routes for the two roles.
 
 ## Run it
@@ -32,6 +33,10 @@ npm run dev
 ```
 
 Open http://localhost:5173
+
+## Limits
+
+This is a learning demo. `json-server` has no login of its own. The locks and rate limit counts live in memory, so run a single API process. For real use it also needs a real database and HTTPS with `COOKIE_SECURE=true`.
 
 ## Settings
 

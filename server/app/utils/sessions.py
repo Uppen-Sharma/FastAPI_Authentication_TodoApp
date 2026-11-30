@@ -14,13 +14,28 @@ def is_stale(session: dict) -> bool:
     return age.total_seconds() > REFRESH_GRACE_SECONDS
 
 
-# Check session is active
+# Check session is live
 def get_live_session(session_id: str) -> dict | None:
     db_response = database.get(f"/refresh_tokens/{session_id}")
     if db_response.status_code != 200:
         return None
     session = db_response.json()
     return None if is_stale(session) else session
+
+
+# Follow replacements to the newest session
+def get_latest_session(session_id: str) -> dict | None:
+    session = get_live_session(session_id)
+    while session is not None and session.get("replaced_by"):
+        session = get_live_session(session["replaced_by"])
+    return session
+
+
+# End every session of one login
+def delete_session_family(family_id: str) -> None:
+    sessions = database.get("/refresh_tokens", params={"family_id": family_id}).json()
+    for session in sessions:
+        database.delete(f"/refresh_tokens/{session['id']}")
 
 
 # Remove dead sessions
