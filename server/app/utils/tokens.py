@@ -17,9 +17,12 @@ from app.config import (
 # sub = user ID, sid = session ID, jti = JWT ID, exp = expiry
 
 
-# Access token
-def create_access_token(user_id: int, session_id: str) -> str:
-    expiry = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_MINUTES)
+# Access token, never past the session expiry
+def create_access_token(user_id: int, session_id: str, session_expiry: datetime) -> str:
+    expiry = min(
+        datetime.now(timezone.utc) + timedelta(minutes=ACCESS_MINUTES),
+        session_expiry,
+    )
     return jwt.encode(
         {"sub": str(user_id), "sid": session_id, "type": "access", "exp": expiry},
         ACCESS_SECRET,

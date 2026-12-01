@@ -56,7 +56,7 @@ def issue_tokens(user: dict, session: dict, session_start: datetime, response: R
     )
     # Return access token and user
     return AuthResponse(
-        access_token=create_access_token(user["id"], session["id"]),
+        access_token=create_access_token(user["id"], session["id"], expiry),
         user=User(id=user["id"], username=user["username"], role=user.get("role", "client")),
     )
 
