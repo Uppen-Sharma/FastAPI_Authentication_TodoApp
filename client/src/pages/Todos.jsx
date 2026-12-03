@@ -61,8 +61,13 @@ export default function Todos({ user, onLogout }) {
 
   // Logout
   const onLogoutClick = async () => {
-    await logout();
-    onLogout();
+    setError("");
+    try {
+      await logout();
+      onLogout();
+    } catch {
+      setError("Could not log out, please try again");
+    }
   };
 
   return (

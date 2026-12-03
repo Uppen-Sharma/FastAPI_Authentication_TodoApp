@@ -43,6 +43,11 @@ async function errorMessage(response) {
   return issue.msg.replace("String", field);
 }
 
+// Error with the status code
+function statusError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+
 // One refresh at a time
 let refreshing = null;
 
@@ -50,9 +55,11 @@ let refreshing = null;
 function refresh() {
   refreshing ??= send("/auth/refresh", { method: "POST" })
     .then(async (response) => {
-      if (!response.ok) throw new Error(await errorMessage(response));
+      if (!response.ok) {
+        throw statusError(await errorMessage(response), response.status);
+      }
       const data = await response.json();
-      if (!data) throw new Error("Not Logged in");
+      if (!data) throw statusError("Not Logged in", 401);
       accessToken = data.access_token;
       return data;
     })
@@ -69,12 +76,14 @@ export async function api(path, options = {}) {
   if (response.status === 401 && accessToken) {
     try {
       await refresh();
-      response = await send(path, options);
-    } catch {
+    } catch (error) {
+      // Stay logged in if the server or database is down
+      if (error.status !== 401) throw error;
       accessToken = null;
       window.location.assign("/login");
-      throw new Error("Session expired");
+      throw new Error("Session expired", { cause: error });
     }
+    response = await send(path, options);
   }
 
   if (!response.ok) throw new Error(await errorMessage(response));
@@ -107,7 +116,8 @@ export async function restoreSession() {
 
 // Logout route
 export async function logout() {
-  await api("/auth/logout", { method: "POST" }).catch(() => {});
+  // Clear the token only after the session is ended
+  await api("/auth/logout", { method: "POST" });
   accessToken = null;
   authChannel.postMessage("logout");
 }

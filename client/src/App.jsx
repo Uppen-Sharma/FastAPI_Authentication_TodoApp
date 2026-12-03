@@ -11,12 +11,18 @@ import Todos from "./pages/Todos";
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [serverError, setServerError] = useState("");
 
   // Restore session on load
   useEffect(() => {
     restoreSession()
       .then(setUser)
-      .catch(() => setUser(null))
+      .catch((error) => {
+        // 401 means logged out, anything else is a server problem
+        if (error.status !== 401) {
+          setServerError(error.status ? error.message : "Cannot reach the server");
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -25,6 +31,9 @@ function App() {
 
   // Wait for session check
   if (loading) return <p>Loading...</p>;
+  if (serverError) {
+    return <p className="error">{serverError}. Reload to try again.</p>;
+  }
 
   return (
     <Routes>

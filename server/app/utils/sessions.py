@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import httpx
+
 from app.config import REFRESH_GRACE_SECONDS
 from app.utils.db import database
 
@@ -41,8 +43,11 @@ def delete_session_family(family_id: str) -> None:
 # Remove dead sessions
 def delete_expired_sessions(user_id: int) -> None:
     now = datetime.now(timezone.utc)
-    sessions = database.get("/refresh_tokens", params={"user_id": user_id}).json()
-    for session in sessions:
-        expired = datetime.fromisoformat(session["expiry"]) < now
-        if expired or is_stale(session):
-            database.delete(f"/refresh_tokens/{session['id']}")
+    try:
+        sessions = database.get("/refresh_tokens", params={"user_id": user_id}).json()
+        for session in sessions:
+            expired = datetime.fromisoformat(session["expiry"]) < now
+            if expired or is_stale(session):
+                database.delete(f"/refresh_tokens/{session['id']}")
+    except httpx.HTTPError:
+        pass  # A failed cleanup is retried next time

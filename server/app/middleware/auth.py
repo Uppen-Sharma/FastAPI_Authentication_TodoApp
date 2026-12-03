@@ -1,4 +1,3 @@
-import httpx
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -20,8 +19,10 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
         if get_live_session(payload["sid"]) is None:
             raise ValueError
         db_response = database.get(f"/users/{payload['sub']}")
-        db_response.raise_for_status()
-    except (jwt.PyJWTError, KeyError, ValueError, httpx.HTTPError):
+        # User no longer exists
+        if db_response.status_code == 404:
+            raise ValueError
+    except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(401, "Invalid or expired token")
     return User(**db_response.json())  # Drops password hash
 

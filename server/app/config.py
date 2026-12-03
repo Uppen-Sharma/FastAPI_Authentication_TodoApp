@@ -16,6 +16,12 @@ ACCESS_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 # Refresh token secret
 REFRESH_SECRET = os.getenv("REFRESH_TOKEN_SECRET_KEY")
 
+# Stop at startup if a secret is missing
+if not ACCESS_SECRET or not REFRESH_SECRET:
+    raise RuntimeError(
+        "Set ACCESS_TOKEN_SECRET_KEY and REFRESH_TOKEN_SECRET_KEY in server/.env"
+    )
+
 # Refresh token life (days)
 REFRESH_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
