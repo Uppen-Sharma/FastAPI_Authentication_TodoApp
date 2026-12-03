@@ -31,8 +31,9 @@ SESSION_MAX_DAYS = int(os.getenv("SESSION_MAX_DAYS", "7"))
 # Allowed frontends
 CORS_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
 
-# Database URL
-DB_URL = os.getenv("DB_URL", "http://localhost:4000")
+
+# MySQL address
+MYSQL_URL = os.getenv("MYSQL_URL")
 
 # True only on HTTPS
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"

@@ -1,35 +1,45 @@
 from fastapi import HTTPException
+from sqlmodel import Session, select
 
 from app.models import TodoCreate, TodoUpdate, User
-from app.utils.db import database
+from app.utils.mysql import TodoRow, engine
 
 
 # Check todo ownership
-def own_todo(todo_id: int, user: User) -> dict:
-    db_response = database.get(f"/todos/{todo_id}")
-    if db_response.status_code != 200 or db_response.json()["user_id"] != user.id:
+def own_todo(db: Session, todo_id: int, user: User) -> TodoRow:
+    todo = db.get(TodoRow, todo_id)
+    if todo is None or todo.user_id != user.id:
         raise HTTPException(404, "Todo not found")
-    return db_response.json()
+    return todo
 
 
 # List todos
 def list_todos(user: User) -> list:
-    return database.get("/todos", params={"user_id": user.id}).json()
+    with Session(engine) as db:
+        query = select(TodoRow).where(TodoRow.user_id == user.id).order_by(TodoRow.id)
+        return list(db.exec(query).all())
 
 
 # Add todo
-def create_todo(todo_data: TodoCreate, user: User) -> dict:
-    todo = {"user_id": user.id, "title": todo_data.title, "done": False}
-    return database.post("/todos", json=todo).json()
+def create_todo(todo_data: TodoCreate, user: User) -> TodoRow:
+    todo = TodoRow(user_id=user.id, title=todo_data.title, done=False)
+    with Session(engine, expire_on_commit=False) as db:
+        db.add(todo)
+        db.commit()
+    return todo
 
 
 # Update todo
-def update_todo(todo_id: int, todo_data: TodoUpdate, user: User) -> dict:
-    own_todo(todo_id, user)
-    return database.patch(f"/todos/{todo_id}", json={"done": todo_data.done}).json()
+def update_todo(todo_id: int, todo_data: TodoUpdate, user: User) -> TodoRow:
+    with Session(engine, expire_on_commit=False) as db:
+        todo = own_todo(db, todo_id, user)
+        todo.done = todo_data.done
+        db.commit()
+    return todo
 
 
 # Delete todo
 def delete_todo(todo_id: int, user: User) -> None:
-    own_todo(todo_id, user)
-    database.delete(f"/todos/{todo_id}")
+    with Session(engine) as db:
+        db.delete(own_todo(db, todo_id, user))
+        db.commit()

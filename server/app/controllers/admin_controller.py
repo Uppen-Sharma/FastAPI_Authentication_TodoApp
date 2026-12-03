@@ -1,27 +1,25 @@
 from fastapi import HTTPException
+from sqlmodel import Session, select
 
-from app.utils.db import database
-
-
-# Check todo exists
-def find_todo(todo_id: int) -> dict:
-    db_response = database.get(f"/todos/{todo_id}")
-    if db_response.status_code != 200:
-        raise HTTPException(404, "Todo not found")
-    return db_response.json()
+from app.utils.mysql import TodoRow, UserRow, engine
 
 
 # All todos with owners
 def all_todos() -> list:
-    
-    usernames = {user["id"]: user["username"] for user in database.get("/users").json()}
-    return [
-        {**todo, "owner": usernames.get(todo["user_id"], "unknown")}
-        for todo in database.get("/todos").json()
-    ]
+    with Session(engine) as db:
+        query = (
+            select(TodoRow, UserRow.username)
+            .join(UserRow, TodoRow.user_id == UserRow.id)
+            .order_by(TodoRow.id)
+        )
+        return [{**todo.model_dump(), "owner": owner} for todo, owner in db.exec(query).all()]
 
 
 # Delete any todo
 def delete_any_todo(todo_id: int) -> None:
-    find_todo(todo_id)
-    database.delete(f"/todos/{todo_id}")
+    with Session(engine) as db:
+        todo = db.get(TodoRow, todo_id)
+        if todo is None:
+            raise HTTPException(404, "Todo not found")
+        db.delete(todo)
+        db.commit()

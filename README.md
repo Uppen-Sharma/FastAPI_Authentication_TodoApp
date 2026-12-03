@@ -1,6 +1,6 @@
 # FastAPI_Authentication_TodoApp
 
-A todo app that shows login with an access token and a refresh token, built with FastAPI, React and json-server.
+A todo app that shows login with an access token and a refresh token, built with FastAPI, React and MySQL.
 
 - Access token (short-lived) is sent with every request, and the refresh token (httpOnly cookie) quietly renews it.
 - Sign up, logout that ends the session, a maximum session length and rate limiting on login and register.
@@ -22,16 +22,34 @@ MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 
 The `certs` folder is not committed. The certificate is self-signed, so the browser shows a warning.
 
+## Database
+
+MySQL 8 is needed. Run `server/schema.sql` once with an admin account, for example in MySQL Workbench. It creates the `todo_app` database, the tables and the demo data.
+
+Then create the app user with your own password:
+
+```sql
+CREATE USER IF NOT EXISTS 'todo_user'@'localhost' IDENTIFIED BY 'YOUR_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE ON todo_app.* TO 'todo_user'@'localhost';
+```
+
+## Settings
+
+The `.env` files are not committed. Copy the examples and fill them in:
+
+```
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+
+In `server/.env`:
+
+- Fill in `ACCESS_TOKEN_SECRET_KEY` and `REFRESH_TOKEN_SECRET_KEY` with two different long random values, for example `python -c "import secrets; print(secrets.token_hex(32))"`.
+- Put the app user password in `MYSQL_URL`. Use letters and numbers only, as symbols like `@` need encoding.
+
 ## Run it
 
-Set up the `.env` files first (see Settings). Three terminals, start the database first.
-
-```
-cd db
-npm install
-cp db.seed.json db.json
-npm start
-```
+Two terminals, with MySQL running.
 
 ```
 cd server
@@ -51,22 +69,11 @@ First open https://localhost:3000/docs and accept the certificate warning, then 
 
 ## Limits
 
-This is a learning demo. `json-server` has no login of its own and stays on HTTP, so keep it on localhost where only the API calls it. The locks and rate limit counts live in memory, so run a single API process. For real use it also needs a real database and a certificate from a trusted authority.
-
-## Settings
-
-The `.env` files are not committed. Copy the examples and fill them in:
-
-```
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
-
-Fill in `ACCESS_TOKEN_SECRET_KEY` and `REFRESH_TOKEN_SECRET_KEY` in `server/.env` with two different long random values, for example `python -c "import secrets; print(secrets.token_hex(32))"`.
+This is a learning demo. The refresh lock and the rate limit counts live in memory, so run a single API process. For real use it also needs a certificate from a trusted authority.
 
 ## Demo users
 
-| Username | Password | Role |
-|---|---|---|
-| alice | alice123 | admin |
-| bob | bob123 | client |
+| Username | Password | Role   |
+| -------- | -------- | ------ |
+| alice    | alice123 | admin  |
+| bob      | bob123   | client |
