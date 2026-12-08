@@ -23,18 +23,18 @@ from app.utils.tokens import (
     refresh_expiry,
 )
 
-# One at a time, works with a single API process
+# Prevents simultaneous refresh requests in a single API process
 session_lock = Lock()
 
 
-# Save rows together, all or nothing
+# Saves all rows in one transaction
 def save(*rows) -> None:
     with Session(engine, expire_on_commit=False) as db:
         db.add_all(rows)
         db.commit()
 
 
-# New session, family_id is empty on login
+# Creates a new refresh token session
 def new_session(user_id: int, session_start: datetime, family_id: str | None = None) -> SessionRow:
     session_id = new_id()
     return SessionRow(
@@ -45,7 +45,7 @@ def new_session(user_id: int, session_start: datetime, family_id: str | None = N
     )
 
 
-# Issue both tokens for a session
+# Generates access and refresh tokens for the user
 def issue_tokens(user: UserRow, session: SessionRow, session_start: datetime, response: Response) -> AuthResponse:
     new_refresh_token = create_refresh_token(
         user.id, session.id, session.family_id, session_start, session.expiry
@@ -59,21 +59,21 @@ def issue_tokens(user: UserRow, session: SessionRow, session_start: datetime, re
         samesite="lax",
         path="/auth",
     )
-    # Return access token and user
+    # Returns the access token and user details
     return AuthResponse(
         access_token=create_access_token(user.id, session.id, session.expiry),
         user=User(id=user.id, username=user.username, role=user.role),
     )
 
 
-# Register new user
+# Registers a new client account
 def register_user(register_data: RegisterRequest) -> User:
     user = UserRow(
         username=register_data.username.strip().lower(),
         password_hash=password_hash.hash(register_data.password),
         role="client",
     )
-    # The database allows each username only once
+    # Handles duplicate usernames
     try:
         save(user)
     except IntegrityError:
@@ -81,14 +81,14 @@ def register_user(register_data: RegisterRequest) -> User:
     return User(id=user.id, username=user.username, role=user.role)
 
 
-# Login user
+# Verifies credentials and starts a new session
 def login_user(username: str, password: str, response: Response) -> AuthResponse:
     with Session(engine) as db:
         query = select(UserRow).where(UserRow.username == username.strip().lower())
         user = db.exec(query).first()
     if user is None or not password_hash.verify(password, user.password_hash):
         raise HTTPException(401, "Wrong username or password")
-    # Delete old sessions, then create a new one (id = family_id) and issue tokens
+    # Removes expired sessions before creating a new one
     delete_expired_sessions(user.id)
     session_start = datetime.now(timezone.utc)
     session = new_session(user.id, session_start)
@@ -96,7 +96,7 @@ def login_user(username: str, password: str, response: Response) -> AuthResponse
     return issue_tokens(user, session, session_start, response)
 
 
-# Refresh tokens
+# Validates and rotates the refresh token
 def refresh_session(refresh_token: str | None, response: Response) -> AuthResponse | None:
     if refresh_token is None:
         return None
@@ -108,20 +108,20 @@ def refresh_session(refresh_token: str | None, response: Response) -> AuthRespon
 
     with session_lock:
         latest = get_latest_session(session_id)
-        # Old cookie reused after grace, or already logged out are both deleted, so delete the family and force login
+        # Ends the session if the token is invalid or already logged out
         if latest is None:
             delete_session_family(family_id)
             raise HTTPException(401, "Session expired")
 
         with Session(engine) as db:
             user = db.get(UserRow, int(payload["sub"]))
-        # User no longer exists delete the family and force login
+        # Ends the session if the user no longer exists
         if user is None:
             delete_session_family(family_id)
             raise HTTPException(401, "Session expired")
         session_start = datetime.fromtimestamp(payload["start"], timezone.utc)
 
-        # is the latest session the cookies own if yes first use do this else repeat within grace period, if not then the cookie is old and reused after grace, so delete the family and force login
+        # Rotates the token if it is the latest one
         if latest.id == session_id:
             replacement = new_session(user.id, session_start, family_id)
             latest.replaced_at = datetime.now(timezone.utc)
@@ -129,16 +129,17 @@ def refresh_session(refresh_token: str | None, response: Response) -> AuthRespon
             save(replacement, latest)
             latest = replacement
 
+        # Removes expired sessions and issues new tokens
         delete_expired_sessions(user.id)
         return issue_tokens(user, latest, session_start, response)
 
 
-# Logout
+# Ends the user's session and clears the refresh cookie
 def logout_user(refresh_token: str | None, response: Response) -> None:
     if refresh_token is not None:
         try:
             payload = decode_token(refresh_token, REFRESH_SECRET, "refresh")
-            # if valid token then delete the family session that was created if not then just delete the cookie from the client
+            # Deletes the entire refresh token family
             with session_lock:
                 delete_session_family(payload["family"])
         except (jwt.PyJWTError, KeyError, ValueError):

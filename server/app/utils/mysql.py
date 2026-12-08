@@ -1,10 +1,9 @@
 from datetime import datetime
-
 from sqlmodel import Field, SQLModel, create_engine
 
 from app.config import MYSQL_URL
 
-# MySQL connection
+# MySQL connection and check if alive befre using it
 engine = create_engine(MYSQL_URL, pool_pre_ping=True)
 
 
