@@ -27,33 +27,35 @@ export default function Register() {
   };
 
   return (
-    <form className="card form" onSubmit={onSubmit}>
-      <h1>Sign up</h1>
-      <input
-        placeholder="Username"
-        value={username}
-        onChange={(event) => setUsername(event.target.value)}
-        required
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        required
-      />
-      <input
-        type="password"
-        placeholder="Retype password"
-        value={confirm}
-        onChange={(event) => setConfirm(event.target.value)}
-        required
-      />
-      <button type="submit">Create account</button>
-      {error && <p className="error">{error}</p>}
-      <p className="muted">
-        Already have an account? <Link to="/login">Login</Link>
-      </p>
-    </form>
+    <main className="auth-page">
+      <form className="card form auth-card" onSubmit={onSubmit}>
+        <h1>Sign up</h1>
+        <input
+          placeholder="Username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          required
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+        />
+        <input
+          type="password"
+          placeholder="Retype password"
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
+          required
+        />
+        <button type="submit">Create account</button>
+        {error && <p className="error">{error}</p>}
+        <p className="muted">
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
+      </form>
+    </main>
   );
 }

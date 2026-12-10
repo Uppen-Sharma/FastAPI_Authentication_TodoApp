@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -20,14 +22,33 @@ class AuthResponse(BaseModel):
     user: User
 
 
+# category name check
+class CategoryCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=50)
+
+
 # todo title check
 class TodoCreate(BaseModel):
     # Trim spaces
     model_config = ConfigDict(str_strip_whitespace=True)
 
     title: str = Field(min_length=1, max_length=100)
+    category_id: int | None = None
 
 
-# Tick todo
+# Tick todo or reassign category
 class TodoUpdate(BaseModel):
-    done: bool
+    done: bool | None = None
+    category_id: int | None = None
+
+
+# Todo listing filters and sorting
+class TodoListParams(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    done: bool | None = None
+    search: str | None = Field(default=None, max_length=100)
+    category_id: int | None = Field(default=None, ge=1)
+    sort_by: Literal["id", "created_at", "title"] | None = None

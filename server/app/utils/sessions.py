@@ -35,19 +35,26 @@ def get_latest_session(session_id: str) -> SessionRow | None:
 # End every session of one login
 def delete_session_family(family_id: str) -> None:
     with Session(engine) as db:
-        db.exec(delete(SessionRow).where(SessionRow.family_id == family_id))
-        db.commit()
+        try:
+            db.exec(delete(SessionRow).where(SessionRow.family_id == family_id))
+            db.flush()
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise
 
 
 # Remove dead sessions
 def delete_expired_sessions(user_id: int) -> None:
     now = datetime.now(timezone.utc)
-    try:
-        with Session(engine) as db:
+    with Session(engine) as db:
+        try:
             query = select(SessionRow).where(SessionRow.user_id == user_id)
             for session in db.exec(query).all():
                 if session.expiry < now or is_stale(session):
                     db.delete(session)
+            db.flush()
             db.commit()
-    except SQLAlchemyError:
-        pass  # A failed cleanup is retried next time
+        except SQLAlchemyError:
+            db.rollback()
+            raise

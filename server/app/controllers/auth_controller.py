@@ -3,7 +3,7 @@ from threading import Lock
 
 import jwt
 from fastapi import HTTPException, Response
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlmodel import Session, select
 
 from app.config import COOKIE_SECURE, REFRESH_SECRET
@@ -27,19 +27,29 @@ from app.utils.tokens import (
 session_lock = Lock()
 
 
-# Saves all rows in one transaction
+# Saves the provided rows to the database
 def save(*rows) -> None:
     with Session(engine, expire_on_commit=False) as db:
         db.add_all(rows)
-        db.commit()
+        try:
+            db.flush()
+            db.commit()
+            for row in rows:
+                db.refresh(row)
+        except IntegrityError:
+            db.rollback()
+            raise
+        except SQLAlchemyError:
+            db.rollback()
+            raise HTTPException(500, "Could not save session")
 
 
 # Creates a new refresh token session
 def new_session(user_id: int, session_start: datetime, family_id: str | None = None) -> SessionRow:
-    session_id = new_id()
+    session_id = new_id()#random 32-character string
     return SessionRow(
-        id=session_id,
-        family_id=family_id or session_id,
+        id=session_id,#becomes the db session id
+        family_id=family_id or session_id,#If no family_id is provided, the session ID itself becomes the family ID
         user_id=user_id,
         expiry=refresh_expiry(session_start),
     )
@@ -91,6 +101,7 @@ def login_user(username: str, password: str, response: Response) -> AuthResponse
     # Removes expired sessions before creating a new one
     delete_expired_sessions(user.id)
     session_start = datetime.now(timezone.utc)
+    #Initially the same id's 
     session = new_session(user.id, session_start)
     save(session)
     return issue_tokens(user, session, session_start, response)

@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 
 from app.controllers import client_controller
 from app.middleware.auth import require_client
-from app.models import TodoCreate, TodoUpdate, User
+from app.models import TodoCreate, TodoListParams, TodoUpdate, User
 
 # Client routes
 router = APIRouter(
@@ -12,10 +14,19 @@ router = APIRouter(
 )
 
 
+# List available categories
+@router.get("/categories")
+def list_categories(user: User = Depends(require_client)):
+    return client_controller.list_categories(user)
+
+
 # List todos
 @router.get("/todos")
-def list_todos(user: User = Depends(require_client)):
-    return client_controller.list_todos(user)
+def list_todos(
+    params: Annotated[TodoListParams, Query()],
+    user: User = Depends(require_client),
+):
+    return client_controller.list_todos(user, params)
 
 
 # Add todo

@@ -1,18 +1,41 @@
 from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
+from app.controllers.todo_query import list_todos as query_todos
+from app.models import TodoListParams
 from app.utils.mysql import TodoRow, UserRow, engine
 
 
-# All todos with owners
-def all_todos() -> list:
+# List all users with their todo counts
+def list_users() -> list[dict]:
     with Session(engine) as db:
-        query = (
-            select(TodoRow, UserRow.username)
-            .join(UserRow, TodoRow.user_id == UserRow.id)
-            .order_by(TodoRow.id)
-        )
-        return [{**todo.model_dump(), "owner": owner} for todo, owner in db.exec(query).all()]
+        users = db.exec(
+            select(
+                UserRow.id,
+                UserRow.username,
+                UserRow.role,
+                func.count(TodoRow.id).label("todo_count"),
+            )
+            .outerjoin(TodoRow, UserRow.id == TodoRow.user_id)
+            .group_by(UserRow.id, UserRow.username, UserRow.role)
+            .order_by(UserRow.id)
+        ).all()
+        return [
+            {
+                "id": user_id,
+                "username": username,
+                "role": role,
+                "todo_count": todo_count,
+            }
+            for user_id, username, role, todo_count in users
+        ]
+
+
+# All todos with owners and categories
+def all_todos(params: TodoListParams) -> list[dict]:
+    return query_todos(params=params, include_owner=True)
 
 
 # Delete any todo
@@ -22,4 +45,9 @@ def delete_any_todo(todo_id: int) -> None:
         if todo is None:
             raise HTTPException(404, "Todo not found")
         db.delete(todo)
-        db.commit()
+        try:
+            db.flush()
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise HTTPException(500, "Could not delete todo")

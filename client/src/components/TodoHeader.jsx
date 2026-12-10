@@ -1,16 +1,20 @@
-// Title, user and logout
+// Header with title, logged in user and logout
 export default function TodoHeader({ user, onLogout }) {
+  const isAdmin = user.role === "admin";
+
   return (
-    <div className="top">
+    <header className="top workspace-header">
       <div>
-        <h1>My Todos</h1>
-        <p className="muted">
-          Logged in as <strong>{user.username}</strong> ({user.role})
+        <p className="eyebrow">{isAdmin ? "ADMIN" : "PERSONAL"} WORKSPACE</p>
+        <h1>{isAdmin ? "Admin workspace" : "My tasks"}</h1>
+        <p className="muted header-caption">
+          Welcome back, <strong>{user.username}</strong>. Here’s what you’re
+          working on.
         </p>
       </div>
-      <button className="secondary" onClick={onLogout}>
-        Logout
+      <button className="logout-button" onClick={onLogout}>
+        Sign out
       </button>
-    </div>
+    </header>
   );
 }

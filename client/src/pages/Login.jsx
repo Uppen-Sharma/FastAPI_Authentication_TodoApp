@@ -21,29 +21,31 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <form className="card form" onSubmit={onSubmit}>
-      <h1>Login</h1>
-      {location.state?.registered && (
-        <p className="success">Account created. Please log in.</p>
-      )}
-      <input
-        placeholder="Username"
-        value={username}
-        onChange={(event) => setUsername(event.target.value)}
-        required
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        required
-      />
-      <button type="submit">Login</button>
-      {error && <p className="error">{error}</p>}
-      <p className="muted">
-        No account? <Link to="/register">Sign up</Link>
-      </p>
-    </form>
+    <main className="auth-page">
+      <form className="card form auth-card" onSubmit={onSubmit}>
+        <h1>Login</h1>
+        {location.state?.registered && (
+          <p className="success">Account created. Please log in.</p>
+        )}
+        <input
+          placeholder="Username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          required
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+        />
+        <button type="submit">Login</button>
+        {error && <p className="error">{error}</p>}
+        <p className="muted">
+          No account? <Link to="/register">Sign up</Link>
+        </p>
+      </form>
+    </main>
   );
 }

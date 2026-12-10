@@ -12,20 +12,23 @@ export default function TodoItem({ todo, onToggle, onRemove }) {
   };
 
   return (
-    <li className={todo.done ? "done" : ""}>
+    <li className={`todo-item${todo.done ? " done" : ""}`}>
       <input
         type="checkbox"
         checked={todo.done}
         onChange={onToggle && (() => onToggle(todo))}
         disabled={!onToggle}
+        aria-label={`Mark ${todo.title} ${todo.done ? "incomplete" : "complete"}`}
       />
-      <span>{todo.title}</span>
+      <span className="todo-title">{todo.title}</span>
+      {todo.category_name && <em className="badge">{todo.category_name}</em>}
       {confirming ? (
         <div className="confirm">
-          <button className="danger solid" onClick={onConfirm}>
+          <button type="button" className="danger solid" onClick={onConfirm}>
             Confirm
           </button>
           <button
+            type="button"
             className="secondary small"
             onClick={() => setConfirming(false)}
           >
@@ -33,7 +36,12 @@ export default function TodoItem({ todo, onToggle, onRemove }) {
           </button>
         </div>
       ) : (
-        <button className="danger" onClick={() => setConfirming(true)}>
+        <button
+          type="button"
+          className="danger"
+          aria-label={`Delete ${todo.title}`}
+          onClick={() => setConfirming(true)}
+        >
           Delete
         </button>
       )}

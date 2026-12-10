@@ -1,8 +1,16 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 
 from app.controllers import admin_controller, client_controller
 from app.middleware.auth import require_admin
-from app.models import TodoCreate, TodoUpdate, User
+from app.models import (
+    CategoryCreate,
+    TodoCreate,
+    TodoListParams,
+    TodoUpdate,
+    User,
+)
 
 # Admin routes
 router = APIRouter(
@@ -12,10 +20,36 @@ router = APIRouter(
 )
 
 
+# List all users
+@router.get("/users")
+def list_users():
+    return admin_controller.list_users()
+
+
+# List own categories
+@router.get("/categories")
+def list_categories(user: User = Depends(require_admin)):
+    return client_controller.list_categories(user)
+
+
+# Add own category
+@router.post("/categories", status_code=201)
+def create_category(category_data: CategoryCreate, user: User = Depends(require_admin)):
+    return client_controller.create_category(category_data, user)
+
+
+# Delete category
+@router.delete("/categories/{category_id}", status_code=204)
+def delete_category(category_id: int):
+    client_controller.delete_category(category_id)
+
+
 # All todos with owners
 @router.get("/todos")
-def all_todos():
-    return admin_controller.all_todos()
+def all_todos(
+    params: Annotated[TodoListParams, Query()],
+):
+    return admin_controller.all_todos(params)
 
 
 # Add own todo
@@ -32,5 +66,5 @@ def update_todo(todo_id: int, todo_data: TodoUpdate, user: User = Depends(requir
 
 # Delete any todo
 @router.delete("/todos/{todo_id}", status_code=204)
-def delete_any_todo(todo_id: int,):
+def delete_any_todo(todo_id: int):
     admin_controller.delete_any_todo(todo_id)
