@@ -27,7 +27,7 @@ export default function CategoryManager({
         {!isOpen && (
           <button
             type="button"
-            className="secondary small"
+            className="secondary create-action small"
             onClick={() => setIsOpen(true)}
           >
             + New Category
@@ -47,7 +47,7 @@ export default function CategoryManager({
             autoFocus
             required
           />
-          <button type="submit" className="small">
+          <button type="submit" className="create-action small">
             Save
           </button>
           <button
@@ -74,9 +74,9 @@ export default function CategoryManager({
                 type="button"
                 className="chip-del"
                 aria-label={`Delete ${category.name}`}
+                title={`Delete ${category.name}`}
                 onClick={() => onDelete(category.id)}
               >
-                ×
               </button>
             </span>
           ))}

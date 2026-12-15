@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS categories (
   user_id    INT         NOT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   UNIQUE KEY uq_category_name (name),
+  --On delete cascade: if user is deleted, all their categories are deleted
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -25,7 +26,9 @@ CREATE TABLE IF NOT EXISTS todos (
   title       VARCHAR(100) NOT NULL,
   done        BOOLEAN      NOT NULL DEFAULT FALSE,
   created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  --On delete cascade: if user is deleted, all their todos are deleted
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  --On delete set null: if category is deleted, the category_id in todos is set to null
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 );
 

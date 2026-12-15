@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 from app.models import TodoListParams
 from app.utils.mysql import CategoryRow, TodoRow, engine
 
-
+# SQL Alchemy query to list todos based on filters, sorting, and ownership
 def list_todos(
     params: TodoListParams,
     user_id: int | None = None,

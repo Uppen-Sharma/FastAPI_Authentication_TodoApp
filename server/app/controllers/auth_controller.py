@@ -23,18 +23,22 @@ from app.utils.tokens import (
     refresh_expiry,
 )
 
-# Prevents simultaneous refresh requests in a single API process
+# Implemeted lock to prevent multiple simultaneous refreshes of the same session, which could lead to race conditions and inconsistent session states.
 session_lock = Lock()
 
 
 # Saves the provided rows to the database
 def save(*rows) -> None:
+    #creates a db session and expires_on_commit=False prevents saved obj from being cleared after commit
     with Session(engine, expire_on_commit=False) as db:
+        #puts all obj as ready to be saved in the db session
         db.add_all(rows)
         try:
+            # sends the pending sql to mysql does not commit to verify the failures to be committed
             db.flush()
             db.commit()
             for row in rows:
+                # Reloads each row
                 db.refresh(row)
         except IntegrityError:
             db.rollback()

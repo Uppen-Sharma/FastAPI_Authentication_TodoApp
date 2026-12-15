@@ -36,13 +36,6 @@
   letter-spacing: -1.5px;
 }
 
-.eyebrow {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 1.6px;
-}
-
 .header-caption {
   font-size: 15px;
 }
@@ -122,6 +115,40 @@ button.secondary:hover {
 
 .logout-button {
   flex: 0 0 auto;
+  min-width: 92px;
+  color: var(--text-strong);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.logout-button:hover {
+  color: var(--accent);
+  background: var(--surface-soft);
+  border-color: var(--accent-border);
+}
+
+button.create-action,
+button.create-action:hover {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+button.create-action:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+button.secondary.create-action {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--accent-border);
+}
+
+button.secondary.create-action:hover {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .panel {
@@ -253,23 +280,50 @@ button.secondary.small {
 }
 
 .chip-del {
+  position: relative;
   display: inline-flex;
+  flex: 0 0 24px;
   align-items: center;
   justify-content: center;
-  min-height: 22px;
-  width: 22px;
+  min-height: 24px;
+  height: 24px;
+  width: 24px;
   padding: 0;
   color: #fff;
   background: #d93645;
-  border: 0;
+  border: 1px solid #d93645;
   border-radius: 50%;
-  font-size: 17px;
-  line-height: 1;
+  font-size: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Delete button for chips */
+.chip-del::before,
+.chip-del::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+  transform-origin: center;
+}
+
+.chip-del::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.chip-del::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 .chip-del:hover {
   color: #fff;
   background: #b92533;
+  border-color: #b92533;
 }
 
 .todos {

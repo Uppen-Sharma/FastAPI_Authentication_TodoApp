@@ -50,7 +50,7 @@ function statusError(message, status) {
 
 // One refresh at a time
 let refreshing = null;
-
+//queue refresh requests to avoid multiple refreshes at the same time
 // Get new tokens / new refresh token assigned to memory
 function refresh() {
   refreshing ??= send("/auth/refresh", { method: "POST" })

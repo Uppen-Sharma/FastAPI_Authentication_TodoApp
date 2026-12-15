@@ -15,7 +15,7 @@ export default function TodoForm({
       <form className="row todo-form" onSubmit={onSubmit}>
         <input
           aria-label="Task title"
-          placeholder="What needs to get done?"
+          placeholder="Add a new task by typing here..."
           value={title}
           onChange={(event) => onTitleChange(event.target.value)}
           maxLength={100}
@@ -35,7 +35,7 @@ export default function TodoForm({
             </option>
           ))}
         </select>
-        <button type="submit">Add task</button>
+        <button type="submit" className="create-action">Add task</button>
       </form>
     </section>
   );

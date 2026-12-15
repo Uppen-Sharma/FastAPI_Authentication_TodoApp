@@ -9,9 +9,3 @@ dist/
 *.log
 .vscode/
 certs/
-
-# Local project notes and implementation tracking
-Changes.txt
-tracker.txt
-PHASES_1_TO_4_IMPLEMENTATION.md
-RELATIONSHIPS_AND_JOINS.md

@@ -41,6 +41,7 @@ class TodoCreate(BaseModel):
 # Tick todo or reassign category
 class TodoUpdate(BaseModel):
     done: bool | None = None
+    # New category_id for the todo, can be null to remove category
     category_id: int | None = None
 
 

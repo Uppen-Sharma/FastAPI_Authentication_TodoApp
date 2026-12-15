@@ -29,6 +29,7 @@ def own_todo(db: Session, todo_id: int, user: User) -> TodoRow:
         raise HTTPException(404, "Todo not found")
     return todo
 
+# New functions for category
 
 # Fetch shared category
 def get_category(db: Session, category_id: int) -> CategoryRow:
@@ -40,19 +41,24 @@ def get_category(db: Session, category_id: int) -> CategoryRow:
 
 # List categories with todo counts
 def list_categories(user: User) -> list[dict]:
+    # Join condition depends on user role: admin sees all todos, client sees only their own
     join_condition = (
         CategoryRow.id == TodoRow.category_id
         if user.role == "admin"
+        # and_ used to combine multiple conditions in SQLAlchemy queries
         else and_(CategoryRow.id == TodoRow.category_id, TodoRow.user_id == user.id)
     )
+    # Left outer join preserves categories with no todos,todo_count is 0 for those categories
     with Session(engine) as db:
         query = (
             select(CategoryRow, func.count(TodoRow.id).label("todo_count"))
             .outerjoin(TodoRow, join_condition)
             .group_by(CategoryRow.id)
+            #basically asc ordering by category id, so categories are returned in the order they were created
             .order_by(CategoryRow.id)
         )
         return [
+            # Unpack the category fields and add the todo_count to the dictionary
             {**category.model_dump(), "todo_count": todo_count}
             for category, todo_count in db.exec(query).all()
         ]

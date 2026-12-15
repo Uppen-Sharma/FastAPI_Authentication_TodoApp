@@ -21,7 +21,7 @@ class UserRow(SQLModel, table=True):
     password_hash: str = Field(max_length=255)
     role: str = "client"
     created_at: datetime = Field(default_factory=utc_now)
-
+    #creates a bydirectional relationship between UserRow and TodoRow, CategoryRow, and SessionRow
     todos: list["TodoRow"] = Relationship(back_populates="user")
     categories: list["CategoryRow"] = Relationship(back_populates="user")
     sessions: list["SessionRow"] = Relationship(back_populates="user")

@@ -14,20 +14,28 @@ export default function Todos({ user, onLogout }) {
   const basePath = isAdmin ? "/admin" : "/client";
   const todosPath = `${basePath}/todos`;
   const categoriesPath = `${basePath}/categories`;
-
+  // State for todos, categories, users, and form inputs
   const [allTodos, setAllTodos] = useState([]);
   const [categories, setCategories] = useState([]);
   const [users, setUsers] = useState([]);
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState("");
+
+  // Error state for the page
   const [error, setError] = useState("");
   const [todosError, setTodosError] = useState("");
+
+  // Filters and sorting
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [sortBy, setSortBy] = useState("id");
+
+  // Loading state for todos
   const [todosLoading, setTodosLoading] = useState(true);
+
+  // Refresh key to trigger re-fetching of todos
   const [refreshKey, setRefreshKey] = useState(0);
 
   // The admin endpoint includes everyone's tasks; keep the own-task and shared views separate.
@@ -58,6 +66,7 @@ export default function Todos({ user, onLogout }) {
     };
   }, [todosPath, categoriesPath, isAdmin]);
 
+  // Debounce search input to avoid excessive API calls
   useEffect(() => {
     const timeout = window.setTimeout(() => setSearch(searchInput.trim()), 250);
     return () => window.clearTimeout(timeout);
@@ -87,14 +96,7 @@ export default function Todos({ user, onLogout }) {
     return () => {
       active = false;
     };
-  }, [
-    todosPath,
-    status,
-    categoryFilter,
-    sortBy,
-    search,
-    refreshKey,
-  ]);
+  }, [todosPath, status, categoryFilter, sortBy, search, refreshKey]);
 
   // Run action and reload
   const runAndReload = async (action) => {
